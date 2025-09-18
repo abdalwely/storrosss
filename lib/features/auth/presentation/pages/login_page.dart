@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'dart:math' as math;
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../splash/presentation/widgets/animated_background.dart';
+import '../../../home/presentation/widgets/futuristic_background.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/social_login_button.dart';
@@ -23,8 +25,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   final _passwordController = TextEditingController();
   
   late AnimationController _animationController;
+  late AnimationController _logoController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
+  late Animation<double> _logoRotation;
 
   @override
   void initState() {
@@ -34,9 +38,14 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
   void _initAnimations() {
     _animationController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
+
+    _logoController = AnimationController(
+      duration: const Duration(seconds: 10),
+      vsync: this,
+    )..repeat();
 
     _fadeAnimation = Tween<double>(
       begin: 0.0,
@@ -54,12 +63,21 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       curve: const Interval(0.3, 1.0, curve: Curves.easeOut),
     ));
 
+    _logoRotation = Tween<double>(
+      begin: 0.0,
+      end: 2 * math.pi,
+    ).animate(CurvedAnimation(
+      parent: _logoController,
+      curve: Curves.linear,
+    ));
+
     _animationController.forward();
   }
 
   @override
   void dispose() {
     _animationController.dispose();
+    _logoController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -112,12 +130,12 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       body: Stack(
         children: [
-          const AnimatedBackground(),
+          const FuturisticBackground(),
           SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
@@ -130,217 +148,308 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                     children: [
                       const SizedBox(height: 60),
                       
-                      // Logo
+                      // Futuristic Logo
                       Hero(
                         tag: 'app_logo',
-                        child: Container(
-                          width: 100,
-                          height: 100,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [
-                                AppTheme.primaryPink,
-                                AppTheme.accentPurple,
-                              ],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppTheme.primaryPink.withOpacity(0.3),
-                                blurRadius: 20,
-                                spreadRadius: 5,
+                        child: AnimatedBuilder(
+                          animation: _logoRotation,
+                          builder: (context, child) {
+                            return Container(
+                              width: 120,
+                              height: 120,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: isDark
+                                      ? [
+                                          AppTheme.darkNeonBlue,
+                                          AppTheme.darkNeonPurple,
+                                          AppTheme.darkNeonPink,
+                                        ]
+                                      : [
+                                          AppTheme.neonBlue,
+                                          AppTheme.neonPurple,
+                                          AppTheme.neonPink,
+                                        ],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (isDark ? AppTheme.darkNeonBlue : AppTheme.neonBlue)
+                                        .withOpacity(0.5),
+                                    blurRadius: 30,
+                                    spreadRadius: 0,
+                                    offset: const Offset(0, 15),
+                                  ),
+                                  BoxShadow(
+                                    color: (isDark ? AppTheme.darkNeonPurple : AppTheme.neonPurple)
+                                        .withOpacity(0.3),
+                                    blurRadius: 60,
+                                    spreadRadius: 0,
+                                    offset: const Offset(0, 30),
+                                  ),
+                                ],
+                              ),
+                              child: Transform.rotate(
+                                angle: _logoRotation.value * 0.1,
+                                child: const Icon(
+                                  Icons.local_florist_rounded,
+                                  size: 60,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      
+                      const SizedBox(height: 40),
+                      
+                      // Welcome Text
+                      Text(
+                        'مرحباً بك في المستقبل',
+                        style: GoogleFonts.orbitron(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: isDark 
+                              ? AppTheme.darkGlowingWhite 
+                              : AppTheme.metallicGray,
+                          letterSpacing: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      
+                      const SizedBox(height: 12),
+                      
+                      Text(
+                        'ادخل إلى عالم الورود الرقمي',
+                        style: GoogleFonts.cairo(
+                          fontSize: 18,
+                          color: (isDark 
+                              ? AppTheme.darkGlowingWhite 
+                              : AppTheme.metallicGray).withOpacity(0.8),
+                          fontWeight: FontWeight.w500,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      
+                      const SizedBox(height: 50),
+                      
+                      // Login Form
+                      AppTheme.glassMorphismContainer(
+                        padding: const EdgeInsets.all(32),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            children: [
+                              AuthTextField(
+                                controller: _emailController,
+                                label: 'البريد الإلكتروني',
+                                keyboardType: TextInputType.emailAddress,
+                                prefixIcon: Icons.email_rounded,
+                                validator: (value) {
+                                  if (value?.isEmpty ?? true) {
+                                    return 'يرجى إدخال البريد الإلكتروني';
+                                  }
+                                  if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                                      .hasMatch(value!)) {
+                                    return 'البريد الإلكتروني غير صحيح';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              
+                              const SizedBox(height: 20),
+                              
+                              AuthTextField(
+                                controller: _passwordController,
+                                label: 'كلمة المرور',
+                                isPassword: true,
+                                prefixIcon: Icons.lock_rounded,
+                                validator: (value) {
+                                  if (value?.isEmpty ?? true) {
+                                    return 'يرجى إدخال كلمة المرور';
+                                  }
+                                  if (value!.length < 6) {
+                                    return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              
+                              const SizedBox(height: 32),
+                              
+                              // Login Button
+                              Consumer<AuthProvider>(
+                                builder: (context, authProvider, child) {
+                                  return SizedBox(
+                                    width: double.infinity,
+                                    child: AppTheme.neonButton(
+                                      text: 'دخول إلى المستقبل',
+                                      onPressed: authProvider.isLoading 
+                                          ? () {} 
+                                          : _handleLogin,
+                                      isLoading: authProvider.isLoading,
+                                      color: isDark ? AppTheme.darkNeonBlue : AppTheme.neonBlue,
+                                      padding: const EdgeInsets.symmetric(vertical: 18),
+                                    ),
+                                  );
+                                },
+                              ),
+                              
+                              // Error Message
+                              Consumer<AuthProvider>(
+                                builder: (context, authProvider, child) {
+                                  if (authProvider.errorMessage != null) {
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 20),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(16),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              const Color(0xFFFF4757).withOpacity(0.1),
+                                              const Color(0xFFFF4757).withOpacity(0.05),
+                                            ],
+                                          ),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: const Color(0xFFFF4757).withOpacity(0.3),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          authProvider.errorMessage!,
+                                          style: GoogleFonts.cairo(
+                                            color: const Color(0xFFFF4757),
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  return const SizedBox.shrink();
+                                },
                               ),
                             ],
-                          ),
-                          child: const Icon(
-                            Icons.local_florist,
-                            size: 50,
-                            color: Colors.white,
                           ),
                         ),
                       ),
                       
                       const SizedBox(height: 32),
                       
-                      // Welcome Text
-                      Text(
-                        l10n.welcome,
-                        style: theme.textTheme.displayMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      
-                      const SizedBox(height: 8),
-                      
-                      Text(
-                        'سجل دخولك للاستمتاع بأجمل باقات الورود',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onBackground.withOpacity(0.7),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      
-                      const SizedBox(height: 48),
-                      
-                      // Login Form
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Form(
-                            key: _formKey,
-                            child: Column(
-                              children: [
-                                AuthTextField(
-                                  controller: _emailController,
-                                  label: l10n.email,
-                                  keyboardType: TextInputType.emailAddress,
-                                  prefixIcon: Icons.email_outlined,
-                                  validator: (value) {
-                                    if (value?.isEmpty ?? true) {
-                                      return 'يرجى إدخال البريد الإلكتروني';
-                                    }
-                                    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                                        .hasMatch(value!)) {
-                                      return 'البريد الإلكتروني غير صحيح';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                
-                                const SizedBox(height: 16),
-                                
-                                AuthTextField(
-                                  controller: _passwordController,
-                                  label: l10n.password,
-                                  isPassword: true,
-                                  prefixIcon: Icons.lock_outline,
-                                  validator: (value) {
-                                    if (value?.isEmpty ?? true) {
-                                      return 'يرجى إدخال كلمة المرور';
-                                    }
-                                    if (value!.length < 6) {
-                                      return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                
-                                const SizedBox(height: 24),
-                                
-                                // Login Button
-                                Consumer<AuthProvider>(
-                                  builder: (context, authProvider, child) {
-                                    return SizedBox(
-                                      width: double.infinity,
-                                      height: 50,
-                                      child: ElevatedButton(
-                                        onPressed: authProvider.isLoading 
-                                            ? null 
-                                            : _handleLogin,
-                                        child: authProvider.isLoading
-                                            ? const SizedBox(
-                                                width: 20,
-                                                height: 20,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                  valueColor: AlwaysStoppedAnimation(
-                                                    Colors.white,
-                                                  ),
-                                                ),
-                                              )
-                                            : Text(l10n.login),
-                                      ),
-                                    );
-                                  },
-                                ),
-                                
-                                // Error Message
-                                Consumer<AuthProvider>(
-                                  builder: (context, authProvider, child) {
-                                    if (authProvider.errorMessage != null) {
-                                      return Padding(
-                                        padding: const EdgeInsets.only(top: 16),
-                                        child: Text(
-                                          authProvider.errorMessage!,
-                                          style: TextStyle(
-                                            color: theme.colorScheme.error,
-                                            fontSize: 14,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      );
-                                    }
-                                    return const SizedBox.shrink();
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      
-                      const SizedBox(height: 24),
-                      
                       // Social Login
                       Text(
-                        'أو سجل دخولك باستخدام',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onBackground.withOpacity(0.6),
+                        'أو ادخل باستخدام',
+                        style: GoogleFonts.cairo(
+                          fontSize: 16,
+                          color: (isDark 
+                              ? AppTheme.darkGlowingWhite 
+                              : AppTheme.metallicGray).withOpacity(0.7),
+                          fontWeight: FontWeight.w500,
                         ),
                         textAlign: TextAlign.center,
                       ),
                       
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       
                       Row(
                         children: [
                           Expanded(
                             child: SocialLoginButton(
-                              icon: Icons.g_mobiledata,
+                              icon: Icons.g_mobiledata_rounded,
                               label: 'Google',
                               onPressed: _handleGoogleSignIn,
                               backgroundColor: Colors.white,
-                              textColor: Colors.black87,
+                              textColor: AppTheme.metallicGray,
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
                             child: SocialLoginButton(
-                              icon: Icons.apple,
+                              icon: Icons.apple_rounded,
                               label: 'Apple',
                               onPressed: _handleAppleSignIn,
-                              backgroundColor: Colors.black,
+                              backgroundColor: AppTheme.metallicGray,
                               textColor: Colors.white,
                             ),
                           ),
                         ],
                       ),
                       
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 40),
                       
                       // Register Link
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'ليس لديك حساب؟ ',
-                            style: theme.textTheme.bodyMedium,
+                            'مستخدم جديد؟ ',
+                            style: GoogleFonts.cairo(
+                              fontSize: 16,
+                              color: isDark 
+                                  ? AppTheme.darkGlowingWhite 
+                                  : AppTheme.metallicGray,
+                            ),
                           ),
-                          TextButton(
-                            onPressed: () {
+                          GestureDetector(
+                            onTap: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(
-                                  builder: (context) => const RegisterPage(),
+                                PageRouteBuilder(
+                                  pageBuilder: (context, animation, secondaryAnimation) => 
+                                      const RegisterPage(),
+                                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                    return SlideTransition(
+                                      position: Tween<Offset>(
+                                        begin: const Offset(1.0, 0.0),
+                                        end: Offset.zero,
+                                      ).animate(CurvedAnimation(
+                                        parent: animation,
+                                        curve: Curves.easeInOutCubic,
+                                      )),
+                                      child: child,
+                                    );
+                                  },
+                                  transitionDuration: const Duration(milliseconds: 400),
                                 ),
                               );
                             },
-                            child: Text(
-                              l10n.register,
-                              style: TextStyle(
-                                color: AppTheme.primaryPink,
-                                fontWeight: FontWeight.bold,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: isDark
+                                      ? [
+                                          AppTheme.darkNeonPurple.withOpacity(0.2),
+                                          AppTheme.darkNeonPink.withOpacity(0.2),
+                                        ]
+                                      : [
+                                          AppTheme.neonPurple.withOpacity(0.2),
+                                          AppTheme.neonPink.withOpacity(0.2),
+                                        ],
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: (isDark ? AppTheme.darkNeonPurple : AppTheme.neonPurple)
+                                      .withOpacity(0.5),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Text(
+                                'انضم إلينا',
+                                style: GoogleFonts.orbitron(
+                                  color: isDark ? AppTheme.darkNeonPurple : AppTheme.neonPurple,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  letterSpacing: 1.0,
+                                ),
                               ),
                             ),
                           ),

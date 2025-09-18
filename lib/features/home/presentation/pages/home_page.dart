@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:carousel_slider/carousel_slider.dart';
+import 'dart:math' as math;
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -8,11 +9,11 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../products/presentation/providers/products_provider.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
-import '../../../splash/presentation/widgets/animated_background.dart';
 import '../widgets/category_card.dart';
 import '../widgets/product_card.dart';
 import '../widgets/home_app_bar.dart';
 import '../widgets/search_bar_widget.dart';
+import '../widgets/futuristic_background.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -23,6 +24,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   late AnimationController _animationController;
+  late AnimationController _particleController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
@@ -35,26 +37,26 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   final List<Map<String, dynamic>> _categories = [
     {
       'name': 'باقات الحب',
-      'icon': Icons.favorite,
-      'color': AppTheme.primaryPink,
+      'icon': Icons.favorite_rounded,
+      'color': AppTheme.neonPink,
       'image': 'https://images.pexels.com/photos/1070850/pexels-photo-1070850.jpeg',
     },
     {
       'name': 'باقات الزفاف',
-      'icon': Icons.celebration,
-      'color': AppTheme.lightPurple,
+      'icon': Icons.celebration_rounded,
+      'color': AppTheme.neonPurple,
       'image': 'https://images.pexels.com/photos/1022385/pexels-photo-1022385.jpeg',
     },
     {
       'name': 'باقات التخرج',
-      'icon': Icons.school,
-      'color': AppTheme.accentPurple,
+      'icon': Icons.school_rounded,
+      'color': AppTheme.holographicGreen,
       'image': 'https://images.pexels.com/photos/1181534/pexels-photo-1181534.jpeg',
     },
     {
       'name': 'باقات المناسبات',
-      'icon': Icons.cake,
-      'color': AppTheme.roseGold,
+      'icon': Icons.cake_rounded,
+      'color': AppTheme.neonBlue,
       'image': 'https://images.pexels.com/photos/1070850/pexels-photo-1070850.jpeg',
     },
   ];
@@ -68,9 +70,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   void _initAnimations() {
     _animationController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
+
+    _particleController = AnimationController(
+      duration: const Duration(seconds: 10),
+      vsync: this,
+    )..repeat();
 
     _fadeAnimation = Tween<double>(
       begin: 0.0,
@@ -96,7 +103,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-    // Load products without triggering setState during build
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await productsProvider.loadProducts();
     });
@@ -111,18 +117,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   @override
   void dispose() {
     _animationController.dispose();
+    _particleController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       body: Stack(
         children: [
-          const AnimatedBackground(),
+          // Futuristic Animated Background
+          const FuturisticBackground(),
+          
           SafeArea(
             child: FadeTransition(
               opacity: _fadeAnimation,
@@ -138,7 +147,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     // Search Bar
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(20),
                         child: SearchBarWidget(
                           onSearch: (query) {
                             Navigator.pushNamed(
@@ -151,66 +160,122 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       ),
                     ),
 
-                    // Banner Carousel
+                    // Holographic Banner Carousel
                     SliverToBoxAdapter(
                       child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        margin: const EdgeInsets.symmetric(horizontal: 20),
                         child: CarouselSlider(
                           options: CarouselOptions(
-                            height: 200,
+                            height: 220,
                             autoPlay: true,
                             enlargeCenterPage: true,
                             viewportFraction: 0.9,
                             autoPlayInterval: const Duration(seconds: 4),
+                            autoPlayCurve: Curves.easeInOutCubic,
                           ),
-                          items: _bannerImages.map((image) {
-                            return Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 5),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppTheme.primaryPink.withOpacity(0.3),
-                                    blurRadius: 10,
-                                    spreadRadius: 2,
+                          items: _bannerImages.asMap().entries.map((entry) {
+                            final index = entry.key;
+                            final image = entry.value;
+                            
+                            return AnimatedBuilder(
+                              animation: _particleController,
+                              builder: (context, child) {
+                                return Container(
+                                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(24),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Colors.white.withOpacity(0.2),
+                                        Colors.white.withOpacity(0.1),
+                                      ],
+                                    ),
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.3),
+                                      width: 1.5,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: (isDark ? AppTheme.darkNeonBlue : AppTheme.neonBlue)
+                                            .withOpacity(0.3),
+                                        blurRadius: 30,
+                                        spreadRadius: 0,
+                                        offset: const Offset(0, 15),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    Image.network(
-                                      image,
-                                      fit: BoxFit.cover,
-                                    ),
-                                    Container(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Colors.transparent,
-                                            Colors.black.withOpacity(0.5),
-                                          ],
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(24),
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        // Background Image
+                                        Image.network(
+                                          image,
+                                          fit: BoxFit.cover,
                                         ),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      bottom: 20,
-                                      right: 20,
-                                      child: Text(
-                                        'عروض خاصة على باقات الورود',
-                                        style: theme.textTheme.headlineSmall?.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
+                                        
+                                        // Holographic Overlay
+                                        Container(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: [
+                                                (isDark ? AppTheme.darkNeonBlue : AppTheme.neonBlue)
+                                                    .withOpacity(0.3),
+                                                (isDark ? AppTheme.darkNeonPurple : AppTheme.neonPurple)
+                                                    .withOpacity(0.2),
+                                                Colors.transparent,
+                                              ],
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                        
+                                        // Content
+                                        Positioned(
+                                          bottom: 30,
+                                          right: 30,
+                                          left: 30,
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'عروض خاصة',
+                                                style: GoogleFonts.orbitron(
+                                                  color: Colors.white,
+                                                  fontSize: 24,
+                                                  fontWeight: FontWeight.bold,
+                                                  letterSpacing: 1.5,
+                                                  shadows: [
+                                                    Shadow(
+                                                      color: (isDark ? AppTheme.darkNeonBlue : AppTheme.neonBlue)
+                                                          .withOpacity(0.8),
+                                                      blurRadius: 10,
+                                                      offset: const Offset(0, 2),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                'على باقات الورود المميزة',
+                                                style: GoogleFonts.cairo(
+                                                  color: Colors.white.withOpacity(0.9),
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              ),
+                                  ),
+                                );
+                              },
                             );
                           }).toList(),
                         ),
@@ -220,19 +285,22 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     // Categories Section
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'الفئات',
-                              style: theme.textTheme.headlineMedium?.copyWith(
+                              style: GoogleFonts.orbitron(
+                                fontSize: 24,
                                 fontWeight: FontWeight.bold,
+                                color: isDark ? AppTheme.darkGlowingWhite : AppTheme.metallicGray,
+                                letterSpacing: 1.2,
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 20),
                             SizedBox(
-                              height: 120,
+                              height: 140,
                               child: ListView.builder(
                                 scrollDirection: Axis.horizontal,
                                 itemCount: _categories.length,
@@ -262,26 +330,33 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     // Featured Products
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               'المنتجات المميزة',
-                              style: theme.textTheme.headlineMedium?.copyWith(
+                              style: GoogleFonts.orbitron(
+                                fontSize: 24,
                                 fontWeight: FontWeight.bold,
+                                color: isDark ? AppTheme.darkGlowingWhite : AppTheme.metallicGray,
+                                letterSpacing: 1.2,
                               ),
                             ),
-                            TextButton(
+                            AppTheme.neonButton(
+                              text: 'عرض الكل',
                               onPressed: () {
                                 Navigator.pushNamed(context, AppConfig.productsListRoute);
                               },
-                              child: Text(
-                                'عرض الكل',
-                                style: TextStyle(
-                                  color: AppTheme.primaryPink,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                              color: isDark ? AppTheme.darkNeonPurple : AppTheme.neonPurple,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 10,
+                              ),
+                              textStyle: GoogleFonts.cairo(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
                               ),
                             ),
                           ],
@@ -293,11 +368,38 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     Consumer<ProductsProvider>(
                       builder: (context, productsProvider, child) {
                         if (productsProvider.isLoading) {
-                          return const SliverToBoxAdapter(
-                            child: Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(32),
-                                child: CircularProgressIndicator(),
+                          return SliverToBoxAdapter(
+                            child: Container(
+                              height: 200,
+                              margin: const EdgeInsets.all(20),
+                              child: AppTheme.glassMorphismContainer(
+                                child: Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: 50,
+                                        height: 50,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 3,
+                                          valueColor: AlwaysStoppedAnimation(
+                                            isDark ? AppTheme.darkNeonBlue : AppTheme.neonBlue,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        'جاري تحميل المنتجات...',
+                                        style: GoogleFonts.cairo(
+                                          color: isDark 
+                                              ? AppTheme.darkGlowingWhite 
+                                              : AppTheme.metallicGray,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           );
@@ -310,21 +412,27 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
                         if (featuredProducts.isEmpty) {
                           return SliverToBoxAdapter(
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(32),
+                            child: Container(
+                              margin: const EdgeInsets.all(20),
+                              child: AppTheme.glassMorphismContainer(
+                                padding: const EdgeInsets.all(40),
                                 child: Column(
                                   children: [
                                     Icon(
-                                      Icons.local_florist_outlined,
-                                      size: 64,
-                                      color: theme.colorScheme.onBackground.withOpacity(0.5),
+                                      Icons.local_florist_rounded,
+                                      size: 80,
+                                      color: (isDark ? AppTheme.darkNeonBlue : AppTheme.neonBlue)
+                                          .withOpacity(0.5),
                                     ),
-                                    const SizedBox(height: 16),
+                                    const SizedBox(height: 20),
                                     Text(
                                       'لا توجد منتجات مميزة حالياً',
-                                      style: theme.textTheme.bodyLarge?.copyWith(
-                                        color: theme.colorScheme.onBackground.withOpacity(0.7),
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark 
+                                            ? AppTheme.darkGlowingWhite 
+                                            : AppTheme.metallicGray,
                                       ),
                                     ),
                                   ],
@@ -335,7 +443,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         }
 
                         return SliverPadding(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(20),
                           sliver: SliverGrid(
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
@@ -366,7 +474,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
                     // Bottom Spacing
                     const SliverToBoxAdapter(
-                      child: SizedBox(height: 100),
+                      child: SizedBox(height: 120),
                     ),
                   ],
                 ),
@@ -375,23 +483,63 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           ),
         ],
       ),
+      
+      // Futuristic Floating Action Button
       floatingActionButton: Consumer<CartProvider>(
         builder: (context, cartProvider, child) {
           if (cartProvider.itemCount == 0) return const SizedBox.shrink();
           
-          return FloatingActionButton.extended(
-            onPressed: () {
-              Navigator.pushNamed(context, AppConfig.cartRoute);
+          return AnimatedBuilder(
+            animation: _particleController,
+            builder: (context, child) {
+              return Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(30),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? [AppTheme.darkNeonPink, AppTheme.darkNeonPurple]
+                        : [AppTheme.neonPink, AppTheme.neonPurple],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: (isDark ? AppTheme.darkNeonPink : AppTheme.neonPink)
+                          .withOpacity(0.5),
+                      blurRadius: 20,
+                      spreadRadius: 0,
+                      offset: const Offset(0, 10),
+                    ),
+                    BoxShadow(
+                      color: (isDark ? AppTheme.darkNeonPink : AppTheme.neonPink)
+                          .withOpacity(0.3 + 0.2 * math.sin(_particleController.value * 2 * math.pi)),
+                      blurRadius: 40,
+                      spreadRadius: 0,
+                      offset: const Offset(0, 20),
+                    ),
+                  ],
+                ),
+                child: FloatingActionButton.extended(
+                  onPressed: () {
+                    Navigator.pushNamed(context, AppConfig.cartRoute);
+                  },
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  icon: const Icon(
+                    Icons.shopping_cart_rounded,
+                    color: Colors.white,
+                  ),
+                  label: Text(
+                    '${cartProvider.itemCount}',
+                    style: GoogleFonts.orbitron(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              );
             },
-            backgroundColor: AppTheme.primaryPink,
-            icon: const Icon(Icons.shopping_cart, color: Colors.white),
-            label: Text(
-              '${cartProvider.itemCount}',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
           );
         },
       ),
